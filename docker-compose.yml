@@ -1,0 +1,222 @@
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: docker/airflow/Dockerfile
+  image: goaml/airflow:local
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD}@postgres-airflow:5432/${AIRFLOW_DB_NAME}
+    AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY}
+    AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth"
+    PYTHONPATH: /opt/airflow/plugins:/opt/airflow
+    # Propagate connection credentials used by Airflow Connections bootstrap
+    MSSQL_HOST: ${MSSQL_HOST}
+    MSSQL_PORT: ${MSSQL_PORT}
+    MSSQL_USER: ${MSSQL_USER}
+    MSSQL_PASSWORD: ${MSSQL_PASSWORD}
+    MSSQL_DB: ${MSSQL_DB}
+    DWH_DB_HOST: ${DWH_DB_HOST}
+    DWH_DB_PORT: ${DWH_DB_PORT}
+    DWH_DB_USER: ${DWH_DB_USER}
+    DWH_DB_PASSWORD: ${DWH_DB_PASSWORD}
+    DWH_DB_NAME: ${DWH_DB_NAME}
+    CTR_THRESHOLD: ${CTR_THRESHOLD}
+    SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL}
+    SMTP_HOST: ${SMTP_HOST}
+    SMTP_PORT: ${SMTP_PORT}
+    SMTP_STARTTLS: ${SMTP_STARTTLS}
+    SMTP_USER: ${SMTP_USER}
+    SMTP_PASSWORD: ${SMTP_PASSWORD}
+    EMAIL_FROM: ${EMAIL_FROM}
+    EMAIL_TO: ${EMAIL_TO}
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./plugins:/opt/airflow/plugins
+    - ./etl:/opt/airflow/etl
+    - ./spark_jobs:/opt/airflow/spark_jobs
+    - ./config:/opt/airflow/config
+    - ./great_expectations:/opt/airflow/great_expectations
+    - ./data:/opt/airflow/data
+    - ./data:/opt/data
+    - airflow-logs:/opt/airflow/logs
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on:
+    postgres-airflow:
+      condition: service_healthy
+
+services:
+  # ------------- Metadata DB -------------
+  postgres-airflow:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${AIRFLOW_DB_USER}
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      POSTGRES_DB: ${AIRFLOW_DB_NAME}
+    volumes:
+      - airflow-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${AIRFLOW_DB_USER}"]
+      interval: 10s
+      retries: 5
+
+  # ------------- Target DWH -------------
+  postgres-dwh:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DWH_DB_USER}
+      POSTGRES_PASSWORD: ${DWH_DB_PASSWORD}
+      POSTGRES_DB: ${DWH_DB_NAME}
+    ports:
+      - "5433:5432"
+    volumes:
+      - dwh-db:/var/lib/postgresql/data
+      - ./docker/postgres-dwh/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        ["CMD", "pg_isready", "-U", "${DWH_DB_USER}", "-d", "${DWH_DB_NAME}"]
+      interval: 10s
+      retries: 5
+
+  # ------------- Source: MSSQL -------------
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA}
+      MSSQL_SA_PASSWORD: ${MSSQL_PASSWORD}
+      MSSQL_PID: Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql-db:/var/opt/mssql
+      - ./docker/mssql/init:/init:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q ''SELECT 1'' || exit 1',
+        ]
+      interval: 15s
+      retries: 10
+      start_period: 30s
+
+  mssql-seed:
+    image: mcr.microsoft.com/mssql-tools
+    depends_on:
+      mssql:
+        condition: service_healthy
+    environment:
+      MSSQL_PASSWORD: ${MSSQL_PASSWORD}
+    volumes:
+      - ./docker/mssql/init:/init:ro
+    entrypoint:
+      [
+        "/bin/bash",
+        "-c",
+        '/opt/mssql-tools/bin/sqlcmd -S mssql -U sa -P "$$MSSQL_PASSWORD" -i /init/01_seed_ctr.sql && echo ''MSSQL seed complete''',
+      ]
+    restart: "no"
+
+  # ------------- Mock reference API -------------
+  mock-api:
+    build:
+      context: .
+      dockerfile: docker/mock-api/Dockerfile
+    image: goaml/mock-api:local
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; urllib.request.urlopen('http://localhost:8000/health', timeout=2)",
+        ]
+      interval: 10s
+      retries: 5
+
+  # ------------- Spark cluster -------------
+  spark-master:
+    build:
+      context: .
+      dockerfile: docker/spark/Dockerfile
+    image: goaml/spark:local
+    command: ["/opt/bitnami/scripts/spark/run.sh"]
+    environment:
+      SPARK_MODE: master
+      SPARK_RPC_AUTHENTICATION_ENABLED: "no"
+      SPARK_RPC_ENCRYPTION_ENABLED: "no"
+    ports:
+      - "8081:8080"
+      - "7077:7077"
+    volumes:
+      - ./spark_jobs:/opt/spark_jobs
+      - ./etl:/opt/etl
+      - ./config:/opt/config
+      - ./data:/opt/data
+
+  spark-worker:
+    image: goaml/spark:local
+    command: ["/opt/bitnami/scripts/spark/run.sh"]
+    depends_on:
+      - spark-master
+    environment:
+      SPARK_MODE: worker
+      SPARK_MASTER_URL: spark://spark-master:7077
+      SPARK_WORKER_MEMORY: 2G
+      SPARK_WORKER_CORES: 2
+    volumes:
+      - ./spark_jobs:/opt/spark_jobs
+      - ./etl:/opt/etl
+      - ./config:/opt/config
+      - ./data:/opt/data
+
+  # ------------- Airflow -------------
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate &&
+        airflow users create \
+          --username "$${AIRFLOW_ADMIN_USER:-admin}" \
+          --password "$${AIRFLOW_ADMIN_PASSWORD:-admin}" \
+          --firstname Admin --lastname User \
+          --role Admin --email admin@example.com || true &&
+        python /opt/airflow/config/bootstrap_connections.py
+    environment:
+      <<: *airflow-common-env
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+    restart: "no"
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres-airflow:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      retries: 5
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  airflow-db:
+  dwh-db:
+  mssql-db:
+  airflow-logs:

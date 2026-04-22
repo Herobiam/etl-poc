@@ -1,0 +1,17 @@
+name: ctr_reportable_checkpoint
+config_version: 1.0
+class_name: Checkpoint
+run_name_template: "%Y-%m-%d-ctr-reportable"
+validations:
+  - batch_request:
+      datasource_name: dwh_postgres
+      data_connector_name: default_inferred_data_connector
+      data_asset_name: reporting.ctr_reportable
+    expectation_suite_name: ctr_reportable.warning
+action_list:
+  - name: store_validation_result
+    action:
+      class_name: StoreValidationResultAction
+  - name: update_data_docs
+    action:
+      class_name: UpdateDataDocsAction

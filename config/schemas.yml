@@ -1,0 +1,32 @@
+# Source schema contracts. The validate_source_schema task asserts that
+# incoming data matches these contracts and fails fast on drift.
+
+transactions_mssql:
+  source_type: mssql
+  table: dbo.transactions
+  columns:
+    transaction_id: bigint
+    customer_id: int
+    branch_id: int
+    transaction_date: date
+    amount: decimal
+    currency: string
+    transaction_type: string
+    channel: string
+
+customers_csv:
+  source_type: csv
+  path: /opt/airflow/data/raw/customers.csv
+  columns:
+    customer_id: int
+    full_name: string
+    national_id: string
+    risk_rating: string
+
+branches_csv:
+  source_type: csv
+  path: /opt/airflow/data/raw/branches.csv
+  columns:
+    branch_id: int
+    branch_name: string
+    country_code: string

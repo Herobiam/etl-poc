@@ -1,0 +1,68 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install lint tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff==0.6.2 black==24.8.0
+      - run: ruff check .
+      - run: black --check .
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install test deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install \
+            pytest==8.3.2 pytest-cov==5.0.0 pytest-mock==3.14.0 \
+            pyyaml==6.0.2 requests==2.32.3
+      - name: Run unit tests
+        run: pytest tests/unit --cov=etl --cov-report=term-missing
+
+  dag-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install Airflow + providers (constraints pinned)
+        run: |
+          python -m pip install --upgrade pip
+          AIRFLOW_VERSION=2.9.3
+          PY=3.11
+          CONSTRAINTS="https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-${PY}.txt"
+          pip install "apache-airflow==${AIRFLOW_VERSION}" --constraint "${CONSTRAINTS}"
+          pip install \
+            apache-airflow-providers-apache-spark \
+            apache-airflow-providers-microsoft-mssql \
+            apache-airflow-providers-postgres \
+            apache-airflow-providers-http \
+            --constraint "${CONSTRAINTS}"
+          pip install pyyaml==6.0.2 requests==2.32.3 pytest==8.3.2
+      - name: DAG integrity tests
+        env:
+          AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+          AIRFLOW__CORE__DAGS_FOLDER: ${{ github.workspace }}/dags
+        run: pytest tests/dag

@@ -1,0 +1,35 @@
+# Business rules for the goAML CTR ETL pipeline.
+# Values can be overridden per-environment via env vars where indicated.
+
+ctr:
+  # Transactions with amount_nad >= this threshold are reportable.
+  # Override with env var CTR_THRESHOLD.
+  threshold_nad: 100000
+
+  # Transaction types eligible for CTR reporting.
+  eligible_transaction_types:
+    - CASH_DEPOSIT
+    - CASH_WITHDRAWAL
+
+  # Currencies accepted by the pipeline. Rows with other currencies are
+  # rejected during validation.
+  allowed_currencies:
+    - NAD
+    - ZAR
+    - USD
+    - EUR
+    - GBP
+    - KES
+
+  # Reporting currency (all amounts normalised to this).
+  reporting_currency: NAD
+
+paths:
+  staging_root: /opt/airflow/data/staging
+  curated_root: /opt/airflow/data/curated
+  raw_root: /opt/airflow/data/raw
+  audit_root: /opt/airflow/data/audit
+
+api:
+  fx_rates_url: http://mock-api:8000/fx-rates
+  health_url: http://mock-api:8000/health

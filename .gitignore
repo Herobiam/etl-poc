@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Env & secrets
+.env
+*.local
+.secrets/
+
+# Data (keep directory, ignore contents)
+data/staging/*
+data/curated/*
+data/audit/*
+!data/**/.gitkeep
+
+# Great Expectations generated
+great_expectations/uncommitted/
+
+# Airflow
+logs/
+airflow.db
+airflow.cfg
+webserver_config.py
+standalone_admin_password.txt
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
