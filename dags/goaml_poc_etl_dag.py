@@ -34,7 +34,6 @@ from etl.config import get_ctr_threshold, load_yaml
 from etl.notifiers.slack import (
     RunSummary,
     now_iso,
-    post_slack,
     send_email,
     send_email_report,
     write_audit_json,
@@ -164,8 +163,26 @@ def _task_data_quality_checks(**context) -> None:
 
     if below > 0:
         raise AssertionError(f"DQ failure: {below} rows with amount_nad < threshold={threshold}")
+
     if total == 0:
-        raise AssertionError(f"DQ failure: no rows loaded for {logical_date}")
+        from airflow.exceptions import AirflowSkipException
+
+        subject = f"[NO DATA] {DAG_ID} {logical_date} - 0 CTR transactions >= {threshold} NAD"
+        body = (
+            f"DAG:          {DAG_ID}\n"
+            f"Run ID:       {context['run_id']}\n"
+            f"Logical date: {logical_date}\n"
+            f"Finished at:  {now_iso()}\n\n"
+            f"No CTR-reportable transactions were found for {logical_date} "
+            f"(threshold: {threshold} NAD).\n\n"
+            f"This is informational - the pipeline completed successfully but "
+            f"there was nothing to report to goAML for this day. Downstream "
+            f"notification tasks have been skipped.\n"
+        )
+        sent = send_email(subject=subject, body=body)
+        print(f"[data_quality_checks] total=0 empty-day email_sent={sent}")
+        context["ti"].xcom_push(key="total_rows", value=0)
+        raise AirflowSkipException(f"No CTR rows for {logical_date}; empty-day email sent.")
 
     print(f"[data_quality_checks] total={total} below_threshold=0 OK")
     context["ti"].xcom_push(key="total_rows", value=total)
@@ -196,7 +213,6 @@ def _task_pipeline_success_notify(**context) -> None:
         },
     )
     audit_path = write_audit_json(summary, DATA_ROOT / "audit")
-    post_slack(summary)
 
     subject = (
         f"[SUCCESS] {DAG_ID} {summary.logical_date} - "

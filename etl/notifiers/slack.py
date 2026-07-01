@@ -12,8 +12,6 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
 
-import requests
-
 log = logging.getLogger(__name__)
 
 
@@ -38,27 +36,6 @@ def write_audit_json(summary: RunSummary, audit_dir: str | Path) -> Path:
     out = audit_path / f"{summary.dag_id}_{summary.run_id}.json"
     out.write_text(json.dumps(summary.as_dict(), indent=2, default=str), encoding="utf-8")
     return out
-
-
-def post_slack(summary: RunSummary, webhook_url: str | None = None, timeout: float = 5.0) -> bool:
-    url = webhook_url or os.environ.get("SLACK_WEBHOOK_URL")
-    if not url:
-        log.info("SLACK_WEBHOOK_URL not set; skipping Slack notification")
-        return False
-    payload = {
-        "text": (
-            f":white_check_mark: *{summary.dag_id}* finished "
-            f"({summary.status}) for {summary.logical_date}: "
-            f"{summary.rows_loaded} rows loaded."
-        )
-    }
-    try:
-        resp = requests.post(url, json=payload, timeout=timeout)
-        resp.raise_for_status()
-        return True
-    except requests.RequestException as exc:  # pragma: no cover - network path
-        log.warning("Slack notification failed: %s", exc)
-        return False
 
 
 def send_email_report(

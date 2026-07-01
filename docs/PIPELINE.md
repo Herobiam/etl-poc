@@ -120,7 +120,7 @@ Great Expectations suite lives in [great_expectations/](../great_expectations/) 
 
 ### 3.8 `pipeline_success_notify` (PythonOperator)
 - Writes audit JSON to `/opt/data/audit/<dag_id>_<run_id>.json`.
-- Posts to Slack (if `SLACK_WEBHOOK_URL` set — optional).
+- Sends the success email (`[SUCCESS] …`) via SMTP.
 - Sends the **final email**: subject `[SUCCESS] goaml_poc_etl_dag <ds> - N CTR transactions >= 100000 NAD`, audit JSON attached.
 
 ---
@@ -501,6 +501,6 @@ docker compose exec postgres-dwh psql -U dwh -d goaml_dwh \
 - Spark transform: [spark_jobs/transform_ctr.py](../spark_jobs/transform_ctr.py)
 - Postgres loader: [etl/loaders/postgres_loader.py](../etl/loaders/postgres_loader.py)
 - Schema validator: [etl/validators/schema_validator.py](../etl/validators/schema_validator.py)
-- Notifiers (Slack + Email): [etl/notifiers/slack.py](../etl/notifiers/slack.py)
+- Notifiers (email + audit JSON): [etl/notifiers/slack.py](../etl/notifiers/slack.py)
 - Config loader: [etl/config.py](../etl/config.py)
 - Tests: [tests/](../tests/)
