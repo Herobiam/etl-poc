@@ -1,0 +1,13 @@
+# Shared work directory: raw/, staging/, curated/, audit/
+# Attached to airflow-scheduler, airflow-webserver, spark-master, spark-worker.
+# CRC is single-node so RWO with multi-pod attach works; on a multi-node
+# cluster switch to ReadWriteMany and a matching StorageClass.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: airflow-data-pvc
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi

@@ -1,0 +1,45 @@
+# Seeds the MSSQL source database once. Reruns will error on the CREATE
+# DATABASE step; the DDL uses DROP TABLE + INSERT so wiping and reseeding
+# just means deleting the Job and re-applying the manifests.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mssql-seed
+spec:
+  ttlSecondsAfterFinished: 3600
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app: mssql-seed
+    spec:
+      restartPolicy: OnFailure
+      # sqlcmd waits until the mssql StatefulSet accepts connections. The
+      # readinessProbe on the mssql pod means the Service only routes once
+      # SQL Server is up, so a simple retry loop here is sufficient.
+      containers:
+        - name: seed
+          image: mcr.microsoft.com/mssql-tools
+          command:
+            - /bin/bash
+            - -c
+            - |
+              set -e
+              for i in $(seq 1 60); do
+                /opt/mssql-tools/bin/sqlcmd -S mssql -U sa -P "$MSSQL_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1 && break
+                echo "waiting for mssql... ($i)"
+                sleep 5
+              done
+              /opt/mssql-tools/bin/sqlcmd -S mssql -U sa -P "$MSSQL_PASSWORD" -i /init/01_seed_ctr.sql
+              echo "MSSQL seed complete"
+          env:
+            - name: MSSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: goaml-secrets, key: MSSQL_PASSWORD } }
+          volumeMounts:
+            - name: init
+              mountPath: /init
+              readOnly: true
+      volumes:
+        - name: init
+          configMap:
+            name: mssql-init

@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mssql
+spec:
+  serviceName: mssql
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mssql
+  template:
+    metadata:
+      labels:
+        app: mssql
+    spec:
+      # The mssql image insists on running as root - requires the goaml-etl
+      # ServiceAccount to be bound to the `anyuid` SCC (see deploy/openshift/README.md).
+      securityContext:
+        runAsUser: 0
+        fsGroup: 0
+      containers:
+        - name: mssql
+          image: mcr.microsoft.com/mssql/server:2022-latest
+          ports:
+            - containerPort: 1433
+              name: tds
+          env:
+            - name: ACCEPT_EULA
+              valueFrom: { configMapKeyRef: { name: goaml-config, key: ACCEPT_EULA } }
+            - name: MSSQL_PID
+              value: Developer
+            - name: MSSQL_SA_PASSWORD
+              valueFrom: { secretKeyRef: { name: goaml-secrets, key: MSSQL_PASSWORD } }
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" || exit 1'
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            timeoutSeconds: 10
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" || exit 1'
+            initialDelaySeconds: 90
+            periodSeconds: 60
+            timeoutSeconds: 10
+          resources:
+            requests: { cpu: 500m, memory: 2Gi }
+            limits:   { cpu: 2,    memory: 3Gi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/opt/mssql
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mssql-pvc

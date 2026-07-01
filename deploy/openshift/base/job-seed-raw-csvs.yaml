@@ -1,0 +1,42 @@
+# Copies the reference CSVs (baked into the goaml-raw-csvs ConfigMap) into
+# the shared airflow-data PVC so the DAG's source_ready_sensor and the
+# Spark transform job can read them from /opt/airflow/data/raw/.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed-raw-csvs
+spec:
+  ttlSecondsAfterFinished: 3600
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: seed-raw-csvs
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: copy
+          image: busybox:1.36
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              mkdir -p /data/raw /data/staging /data/curated /data/audit
+              cp /csvs/branches.csv  /data/raw/branches.csv
+              cp /csvs/customers.csv /data/raw/customers.csv
+              echo "seed-raw-csvs complete"
+              ls -la /data/raw
+          volumeMounts:
+            - name: csvs
+              mountPath: /csvs
+              readOnly: true
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: csvs
+          configMap:
+            name: goaml-raw-csvs
+        - name: data
+          persistentVolumeClaim:
+            claimName: airflow-data-pvc

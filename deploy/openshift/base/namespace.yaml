@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: goaml-etl
+  labels:
+    name: goaml-etl
+    app.kubernetes.io/part-of: goaml-etl
