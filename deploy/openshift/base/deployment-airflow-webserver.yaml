@@ -14,6 +14,22 @@ spec:
       labels:
         app: airflow-webserver
     spec:
+      initContainers:
+        - name: fix-perms
+          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          command:
+            [
+              "sh",
+              "-c",
+              "chown -R 50000:0 /opt/airflow/data /opt/airflow/logs && chmod -R g+rwX /opt/airflow/data /opt/airflow/logs",
+            ]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data
+              mountPath: /opt/airflow/data
+            - name: logs
+              mountPath: /opt/airflow/logs
       containers:
         - name: webserver
           image: image-registry.openshift-image-registry.svc:5000/goaml-etl/airflow:v1
@@ -24,7 +40,7 @@ spec:
               name: http
           envFrom:
             - configMapRef: { name: goaml-config }
-            - secretRef:    { name: goaml-secrets }
+            - secretRef: { name: goaml-secrets }
           env:
             - name: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN
               value: postgresql+psycopg2://$(AIRFLOW_DB_USER):$(AIRFLOW_DB_PASSWORD)@$(AIRFLOW_DB_HOST):$(AIRFLOW_DB_PORT)/$(AIRFLOW_DB_NAME)
@@ -37,8 +53,8 @@ spec:
             initialDelaySeconds: 90
             periodSeconds: 30
           resources:
-            requests: { cpu: 250m, memory: 512Mi }
-            limits:   { cpu: 1,    memory: 1Gi }
+            requests: { cpu: 200m, memory: 384Mi }
+            limits: { cpu: 1, memory: 768Mi }
           volumeMounts:
             - name: data
               mountPath: /opt/airflow/data

@@ -34,7 +34,8 @@ spec:
               echo "MSSQL seed complete"
           env:
             - name: MSSQL_PASSWORD
-              valueFrom: { secretKeyRef: { name: goaml-secrets, key: MSSQL_PASSWORD } }
+              valueFrom:
+                { secretKeyRef: { name: goaml-secrets, key: MSSQL_PASSWORD } }
           volumeMounts:
             - name: init
               mountPath: /init

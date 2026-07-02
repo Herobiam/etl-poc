@@ -20,38 +20,33 @@ spec:
         fsGroup: 0
       containers:
         - name: mssql
-          image: mcr.microsoft.com/mssql/server:2022-latest
+          # azure-sql-edge has a native arm64 image (SQL Server 2022 is x86_64-only
+          # and segfaults under CRC's qemu on Apple Silicon). It is T-SQL compatible
+          # for the CTR seed workload.
+          image: mcr.microsoft.com/azure-sql-edge:latest
           ports:
             - containerPort: 1433
               name: tds
           env:
             - name: ACCEPT_EULA
-              valueFrom: { configMapKeyRef: { name: goaml-config, key: ACCEPT_EULA } }
-            - name: MSSQL_PID
-              value: Developer
+              valueFrom:
+                { configMapKeyRef: { name: goaml-config, key: ACCEPT_EULA } }
             - name: MSSQL_SA_PASSWORD
-              valueFrom: { secretKeyRef: { name: goaml-secrets, key: MSSQL_PASSWORD } }
+              valueFrom:
+                { secretKeyRef: { name: goaml-secrets, key: MSSQL_PASSWORD } }
           readinessProbe:
-            exec:
-              command:
-                - /bin/sh
-                - -c
-                - '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" || exit 1'
+            tcpSocket: { port: 1433 }
             initialDelaySeconds: 30
             periodSeconds: 15
-            timeoutSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
-            exec:
-              command:
-                - /bin/sh
-                - -c
-                - '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" || exit 1'
+            tcpSocket: { port: 1433 }
             initialDelaySeconds: 90
             periodSeconds: 60
-            timeoutSeconds: 10
+            timeoutSeconds: 5
           resources:
-            requests: { cpu: 500m, memory: 2Gi }
-            limits:   { cpu: 2,    memory: 3Gi }
+            requests: { cpu: 300m, memory: 1500Mi }
+            limits: { cpu: 1, memory: 2Gi }
           volumeMounts:
             - name: data
               mountPath: /var/opt/mssql

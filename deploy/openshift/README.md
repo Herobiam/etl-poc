@@ -6,7 +6,7 @@ pipeline as `docker-compose.yml`, but on a single-node OpenShift cluster
 
 ## Prerequisites
 
-1. Install and start CRC. Give it enough headroom — MSSQL alone wants ~2 GiB.
+1. Install and start CRC. Give it enough headroom — MSSQL alone wants 2 GiB.
    ```bash
    crc setup
    crc start --memory 12288 --cpus 6 --disk-size 60

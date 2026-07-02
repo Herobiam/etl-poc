@@ -21,11 +21,14 @@ spec:
               name: pg
           env:
             - name: POSTGRES_USER
-              valueFrom: { configMapKeyRef: { name: goaml-config, key: DWH_DB_USER } }
+              valueFrom:
+                { configMapKeyRef: { name: goaml-config, key: DWH_DB_USER } }
             - name: POSTGRES_DB
-              valueFrom: { configMapKeyRef: { name: goaml-config, key: DWH_DB_NAME } }
+              valueFrom:
+                { configMapKeyRef: { name: goaml-config, key: DWH_DB_NAME } }
             - name: POSTGRES_PASSWORD
-              valueFrom: { secretKeyRef: { name: goaml-secrets, key: DWH_DB_PASSWORD } }
+              valueFrom:
+                { secretKeyRef: { name: goaml-secrets, key: DWH_DB_PASSWORD } }
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           readinessProbe:
@@ -39,8 +42,8 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 30
           resources:
-            requests: { cpu: 200m, memory: 512Mi }
-            limits:   { cpu: 1,    memory: 1Gi }
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 512Mi }
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data

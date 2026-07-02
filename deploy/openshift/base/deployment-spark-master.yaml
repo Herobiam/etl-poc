@@ -8,7 +8,7 @@ spec:
     matchLabels:
       app: spark-master
   strategy:
-    type: Recreate  # single RWO PVC attached; new pod must wait for old to release
+    type: Recreate # single RWO PVC attached; new pod must wait for old to release
   template:
     metadata:
       labels:
@@ -31,9 +31,16 @@ spec:
               value: "no"
             - name: SPARK_RPC_ENCRYPTION_ENABLED
               value: "no"
+            # Override K8s service-injected env vars that clash with Spark's parser
+            - name: SPARK_MASTER_PORT
+              value: "7077"
+            - name: SPARK_MASTER_WEBUI_PORT
+              value: "8080"
+            - name: SPARK_LOCAL_IP
+              value: "0.0.0.0"
           resources:
-            requests: { cpu: 200m, memory: 512Mi }
-            limits:   { cpu: 1,    memory: 1Gi }
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 512Mi }
           volumeMounts:
             - name: data
               mountPath: /opt/data

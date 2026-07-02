@@ -21,11 +21,21 @@ spec:
               name: pg
           env:
             - name: POSTGRES_USER
-              valueFrom: { configMapKeyRef: { name: goaml-config, key: AIRFLOW_DB_USER } }
+              valueFrom:
+                {
+                  configMapKeyRef: { name: goaml-config, key: AIRFLOW_DB_USER },
+                }
             - name: POSTGRES_DB
-              valueFrom: { configMapKeyRef: { name: goaml-config, key: AIRFLOW_DB_NAME } }
+              valueFrom:
+                {
+                  configMapKeyRef: { name: goaml-config, key: AIRFLOW_DB_NAME },
+                }
             - name: POSTGRES_PASSWORD
-              valueFrom: { secretKeyRef: { name: goaml-secrets, key: AIRFLOW_DB_PASSWORD } }
+              valueFrom:
+                {
+                  secretKeyRef:
+                    { name: goaml-secrets, key: AIRFLOW_DB_PASSWORD },
+                }
             # Postgres image defaults to writing PGDATA at /var/lib/postgresql/data,
             # but on OpenShift restricted-v2 SCC the mounted volume root is owned
             # by the pod's random UID with GID 0. Point PGDATA at a subdirectory
@@ -43,8 +53,8 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 30
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
-            limits:   { cpu: 500m, memory: 512Mi }
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 256Mi }
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
