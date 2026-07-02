@@ -71,7 +71,7 @@ docker compose exec postgres-dwh \
 | 4 | `transform_business_rules`  | `SparkSubmitOperator` | Joins reference data, normalises to NAD (N$) via FX API, keeps `amount_nad >= threshold`. |
 | 5 | `load_to_postgres`          | `PythonOperator`      | Idempotent delete-by-`logical_date` + batch insert into `reporting.ctr_reportable`. |
 | 6 | `data_quality_checks`       | `PythonOperator`      | Hard gate: zero rows below threshold and row count > 0. GE suite also available. |
-| 7 | `pipeline_success_notify`   | `PythonOperator`      | Writes `data/audit/*.json` and optionally posts to Slack. |
+| 7 | `pipeline_success_notify`   | `PythonOperator`      | Writes `data/audit/*.json` and sends the success email. |
 
 ---
 

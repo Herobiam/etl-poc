@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mssql
+spec:
+  serviceName: mssql
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mssql
+  template:
+    metadata:
+      labels:
+        app: mssql
+    spec:
+      # The mssql image insists on running as root - requires the goaml-etl
+      # ServiceAccount to be bound to the `anyuid` SCC (see deploy/openshift/README.md).
+      securityContext:
+        runAsUser: 0
+        fsGroup: 0
+      containers:
+        - name: mssql
+          # azure-sql-edge has a native arm64 image (SQL Server 2022 is x86_64-only
+          # and segfaults under CRC's qemu on Apple Silicon). It is T-SQL compatible
+          # for the CTR seed workload.
+          image: mcr.microsoft.com/azure-sql-edge:latest
+          ports:
+            - containerPort: 1433
+              name: tds
+          env:
+            - name: ACCEPT_EULA
+              valueFrom:
+                { configMapKeyRef: { name: goaml-config, key: ACCEPT_EULA } }
+            - name: MSSQL_SA_PASSWORD
+              valueFrom:
+                { secretKeyRef: { name: goaml-secrets, key: MSSQL_PASSWORD } }
+          readinessProbe:
+            tcpSocket: { port: 1433 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: 1433 }
+            initialDelaySeconds: 90
+            periodSeconds: 60
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 300m, memory: 1500Mi }
+            limits: { cpu: 1, memory: 2Gi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/opt/mssql
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mssql-pvc

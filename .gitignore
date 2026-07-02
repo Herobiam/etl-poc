@@ -14,6 +14,10 @@ htmlcov/
 .env
 *.local
 .secrets/
+deploy/openshift/base/secrets.env
+
+# Generated documentation
+docs/*.html
 
 # Data (keep directory, ignore contents)
 data/staging/*

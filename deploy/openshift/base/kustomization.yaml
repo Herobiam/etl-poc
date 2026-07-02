@@ -1,0 +1,62 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: goaml-etl
+
+commonLabels:
+  app.kubernetes.io/part-of: goaml-etl
+
+resources:
+  # Namespace
+  - namespace.yaml
+
+  # ConfigMaps (non-secret env + init scripts)
+  - configmap-app.yaml
+  - configmap-postgres-dwh-init.yaml
+  - configmap-mssql-init.yaml
+  - configmap-raw-csvs.yaml
+
+  # Persistent storage
+  - pvc-postgres-airflow.yaml
+  - pvc-postgres-dwh.yaml
+  - pvc-mssql.yaml
+  - pvc-airflow-data.yaml
+  - pvc-airflow-logs.yaml
+
+  # Services
+  - service-postgres-airflow.yaml
+  - service-postgres-dwh.yaml
+  - service-mssql.yaml
+  - service-mock-api.yaml
+  - service-spark-master.yaml
+  - service-airflow-webserver.yaml
+
+  # Routes (OpenShift-only external URLs)
+  - route-airflow.yaml
+  - route-spark-master.yaml
+
+  # Stateful workloads (databases)
+  - statefulset-postgres-airflow.yaml
+  - statefulset-postgres-dwh.yaml
+  - statefulset-mssql.yaml
+
+  # One-shot Jobs
+  - job-mssql-seed.yaml
+  - job-seed-raw-csvs.yaml
+  - job-airflow-init.yaml
+
+  # Long-running Deployments
+  - deployment-mock-api.yaml
+  - deployment-spark-master.yaml
+  - deployment-spark-worker.yaml
+  - deployment-airflow-webserver.yaml
+  - deployment-airflow-scheduler.yaml
+
+# Secrets are rendered from a local, gitignored .env file. Copy
+# secrets.env.example to secrets.env and fill in the values before applying.
+secretGenerator:
+  - name: goaml-secrets
+    envs:
+      - secrets.env
+    options:
+      disableNameSuffixHash: true

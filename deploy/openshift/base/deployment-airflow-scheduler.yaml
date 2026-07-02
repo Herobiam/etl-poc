@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: airflow-scheduler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: airflow-scheduler
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: airflow-scheduler
+    spec:
+      initContainers:
+        - name: fix-perms
+          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          command:
+            [
+              "sh",
+              "-c",
+              "chown -R 50000:0 /opt/airflow/data /opt/airflow/logs && chmod -R g+rwX /opt/airflow/data /opt/airflow/logs",
+            ]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data
+              mountPath: /opt/airflow/data
+            - name: logs
+              mountPath: /opt/airflow/logs
+      containers:
+        - name: scheduler
+          image: image-registry.openshift-image-registry.svc:5000/goaml-etl/airflow:v1
+          imagePullPolicy: IfNotPresent
+          command: ["airflow", "scheduler"]
+          envFrom:
+            - configMapRef: { name: goaml-config }
+            - secretRef: { name: goaml-secrets }
+          env:
+            - name: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN
+              value: postgresql+psycopg2://$(AIRFLOW_DB_USER):$(AIRFLOW_DB_PASSWORD)@$(AIRFLOW_DB_HOST):$(AIRFLOW_DB_PORT)/$(AIRFLOW_DB_NAME)
+          resources:
+            requests: { cpu: 250m, memory: 768Mi }
+            limits: { cpu: 2, memory: 1536Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /opt/airflow/data
+            - name: data
+              mountPath: /opt/data
+            - name: logs
+              mountPath: /opt/airflow/logs
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: airflow-data-pvc
+        - name: logs
+          persistentVolumeClaim:
+            claimName: airflow-logs-pvc

@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>PIPELINE.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+}
+
+#code-csp-warning {
+	position: fixed;
+	top: 0;
+	right: 0;
+	color: white;
+	margin: 16px;
+	text-align: center;
+	font-size: 12px;
+	font-family: sans-serif;
+	background-color:#444444;
+	cursor: pointer;
+	padding: 6px;
+	box-shadow: 1px 1px 1px rgba(0,0,0,.25);
+}
+
+#code-csp-warning:hover {
+	text-decoration: none;
+	background-color:#007acc;
+	box-shadow: 2px 2px 2px rgba(0,0,0,.25);
+}
+
+body.scrollBeyondLastLine {
+	margin-bottom: calc(100vh - 22px);
+}
+
+body.showEditorSelection .code-line {
+	position: relative;
+}
+
+body.showEditorSelection .code-active-line:before,
+body.showEditorSelection .code-line:hover:before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 0;
+	left: -12px;
+	height: 100%;
+}
+
+body.showEditorSelection li.code-active-line:before,
+body.showEditorSelection li.code-line:hover:before {
+	left: -30px;
+}
+
+.vscode-light.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.15);
+}
+
+.vscode-light.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.40);
+}
+
+.vscode-light.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-dark.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.4);
+}
+
+.vscode-dark.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.60);
+}
+
+.vscode-dark.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-high-contrast.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 160, 0, 0.7);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 160, 0, 1);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+a {
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+}
+
+h1, h2, h3 {
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid;
+}
+
+table > thead > tr > th,
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left-width: 5px;
+	border-left-style: solid;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+body.wordWrap pre {
+	white-space: pre-wrap;
+}
+
+pre:not(.hljs),
+pre.hljs code > div {
+	padding: 16px;
+	border-radius: 3px;
+	overflow: auto;
+}
+
+pre code {
+	color: var(--vscode-editor-foreground);
+	tab-size: 4;
+}
+
+/** Theming */
+
+.vscode-light pre {
+	background-color: rgba(220, 220, 220, 0.4);
+}
+
+.vscode-dark pre {
+	background-color: rgba(10, 10, 10, 0.4);
+}
+
+.vscode-high-contrast pre {
+	background-color: rgb(0, 0, 0);
+}
+
+.vscode-high-contrast h1 {
+	border-color: rgb(0, 0, 0);
+}
+
+.vscode-light table > thead > tr > th {
+	border-color: rgba(0, 0, 0, 0.69);
+}
+
+.vscode-dark table > thead > tr > th {
+	border-color: rgba(255, 255, 255, 0.69);
+}
+
+.vscode-light h1,
+.vscode-light hr,
+.vscode-light table > tbody > tr + tr > td {
+	border-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark h1,
+.vscode-dark hr,
+.vscode-dark table > tbody > tr + tr > td {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+
+</style>
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<style>
+/*
+ * Markdown PDF CSS
+ */
+
+ body {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif, "Meiryo";
+	padding: 0 12px;
+}
+
+pre {
+	background-color: #f8f8f8;
+	border: 1px solid #cccccc;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+blockquote {
+	background: rgba(127, 127, 127, 0.1);
+	border-color: rgba(0, 122, 204, 0.5);
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+code {
+	font-size: 14px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #C9AE75; /* Change the old color so it seems less like an error */
+	font-size: inherit;
+}
+
+/* Page Break : use <div class="page"/> or <div class="page"></div> to insert page break
+-------------------------------------------------------- */
+.page {
+	page-break-after: always;
+}
+
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="goaml-ctr-nightly-etl--end-to-end-guide">goAML CTR Nightly ETL — End-to-End Guide</h1>
+<p>A comprehensive walkthrough of the <code>goaml_poc_etl_dag</code> pipeline: what each component does, how Airflow and Spark cooperate, and how to drive both UIs.</p>
+<hr>
+<h2 id="1-the-big-picture">1. The Big Picture</h2>
+<p>This project extracts financial transactions from three heterogeneous sources, enriches them with FX rates, filters to reportable Cash Transaction Reports (CTRs ≥ 100,000 NAD), and loads them into a Postgres data warehouse — every night at 02:00.</p>
+<pre class="hljs"><code><div>                ┌─────────────────────────────────────────────────────────────┐
+                │                       AIRFLOW (Orchestrator)                │
+                │   Decides WHAT runs, WHEN, and in what ORDER                │
+                └───────────────────────────────┬─────────────────────────────┘
+                                                │ submits Spark jobs
+                                                ▼
+                ┌─────────────────────────────────────────────────────────────┐
+                │                         SPARK (Executor)                    │
+                │   Actually READS, TRANSFORMS and WRITES large data          │
+                └─────────────────────────────────────────────────────────────┘
+
+  Sources                    Pipeline stages                   Sinks
+  ─────────                  ───────────────                   ───────
+  MSSQL ──┐                                                    ┌── Postgres DWH
+  CSV   ──┼──▶ Extract ──▶ Transform ──▶ Load ──▶ DQ ──▶ Email ┤
+  API   ──┘                                                    └── Audit JSON
+</div></code></pre>
+<hr>
+<h2 id="2-service-map-docker-compose">2. Service Map (docker-compose)</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Port (host)</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>airflow-webserver</code></td>
+<td>8080</td>
+<td>Airflow UI (http://localhost:8080, admin/admin)</td>
+</tr>
+<tr>
+<td><code>airflow-scheduler</code></td>
+<td>—</td>
+<td>Parses DAGs, schedules &amp; dispatches tasks</td>
+</tr>
+<tr>
+<td><code>postgres-airflow</code></td>
+<td>—</td>
+<td>Airflow metadata DB (DAG runs, XComs, logs)</td>
+</tr>
+<tr>
+<td><code>postgres-dwh</code></td>
+<td>5433</td>
+<td><strong>Target</strong> data warehouse (<code>reporting.ctr_reportable</code>)</td>
+</tr>
+<tr>
+<td><code>mssql</code></td>
+<td>1433</td>
+<td><strong>Source</strong> — simulated core banking (transactions)</td>
+</tr>
+<tr>
+<td><code>mssql-seed</code></td>
+<td>—</td>
+<td>One-shot container that loads 1000 seed rows via <code>sqlcmd</code></td>
+</tr>
+<tr>
+<td><code>mock-api</code></td>
+<td>8000</td>
+<td><strong>Source</strong> — FX rates + <code>/health</code> endpoint</td>
+</tr>
+<tr>
+<td><code>spark-master</code></td>
+<td>8081</td>
+<td>Spark cluster master + UI</td>
+</tr>
+<tr>
+<td><code>spark-worker</code></td>
+<td>—</td>
+<td>Runs Spark executors</td>
+</tr>
+</tbody>
+</table>
+<p>All services sit on the same docker network, so DNS names like <code>mssql</code>, <code>postgres-dwh</code>, <code>spark://spark-master:7077</code> just work.</p>
+<hr>
+<h2 id="3-the-dag--step-by-step">3. The DAG — Step by Step</h2>
+<p>DAG file: <a href="../dags/goaml_poc_etl_dag.py">dags/goaml_poc_etl_dag.py</a></p>
+<p>Eight tasks, strictly linear:</p>
+<pre class="hljs"><code><div>pipeline_start_notify
+        ▼
+source_ready_sensor
+        ▼
+validate_source_schema
+        ▼
+extract_to_staging            ◀── Spark job
+        ▼
+transform_business_rules      ◀── Spark job
+        ▼
+load_to_postgres
+        ▼
+data_quality_checks
+        ▼
+pipeline_success_notify
+</div></code></pre>
+<h3 id="31-pipeline_start_notify-pythonoperator">3.1 <code>pipeline_start_notify</code> (PythonOperator)</h3>
+<p>Sends a <strong>start email</strong> via Gmail SMTP: subject <code>[START] goaml_poc_etl_dag &lt;ds&gt; - extraction starting</code>. Reads the CTR threshold from <a href="../config/thresholds.yml">config/thresholds.yml</a> and stamps it into the body.</p>
+<h3 id="32-source_ready_sensor-custom-datasourcesensor">3.2 <code>source_ready_sensor</code> (custom DataSourceSensor)</h3>
+<p>Custom sensor in <a href="../plugins/sensors/data_source_sensor.py">plugins/sensors/data_source_sensor.py</a>. Pokes every 30s (timeout 10 min) until ALL of these succeed:</p>
+<ul>
+<li>MSSQL connection healthy (<code>mssql_src</code> Airflow conn)</li>
+<li>Postgres DWH healthy (<code>postgres_dwh</code>)</li>
+<li>CSVs present in <code>/opt/airflow/data/raw/</code></li>
+<li><code>GET http://mock-api:8000/health</code> returns 2xx</li>
+</ul>
+<p>If any stays down, the DAG fails fast rather than wasting Spark resources.</p>
+<h3 id="33-validate_source_schema-pythonoperator">3.3 <code>validate_source_schema</code> (PythonOperator)</h3>
+<p>Reads <a href="../config/schemas.yml">config/schemas.yml</a> and compares declared columns/types against the <strong>live</strong> MSSQL <code>INFORMATION_SCHEMA</code>. If someone drops a column upstream, we fail here — before Spark is even invoked. Logic: <a href="../etl/validators/schema_validator.py">etl/validators/schema_validator.py</a>.</p>
+<h3 id="34-extract_to_staging-sparksubmitoperator-">3.4 <code>extract_to_staging</code> (SparkSubmitOperator) ⚡</h3>
+<p>Airflow submits <a href="../spark_jobs/extract_to_staging.py">spark_jobs/extract_to_staging.py</a> to the Spark cluster via the <code>spark_default</code> connection (<code>spark://spark-master:7077</code>).</p>
+<p>Spark does the heavy lifting:</p>
+<ul>
+<li>Reads <code>dbo.transactions</code> for the logical date from MSSQL via JDBC (<code>mssql-jdbc</code>).</li>
+<li>Reads <code>customers.csv</code>, <code>branches.csv</code> from shared volume <code>/opt/data/raw</code>.</li>
+<li>Writes partitioned Parquet under <code>/opt/data/staging/&lt;source&gt;/dt=&lt;ds&gt;/</code>.</li>
+</ul>
+<h3 id="35-transform_business_rules-sparksubmitoperator-">3.5 <code>transform_business_rules</code> (SparkSubmitOperator) ⚡</h3>
+<p>Submits <a href="../spark_jobs/transform_ctr.py">spark_jobs/transform_ctr.py</a>:</p>
+<ul>
+<li>Reads the staging Parquet written by step 3.4.</li>
+<li>Calls <code>http://mock-api:8000/fx-rates</code> for the day's FX table.</li>
+<li>Joins transactions + customers + branches + FX.</li>
+<li>Computes <code>amount_nad = amount * fx_rate</code>.</li>
+<li>Filters <code>amount_nad &gt;= threshold_nad</code> (100,000 NAD).</li>
+<li>Writes curated Parquet to <code>/opt/data/curated/ctr_reportable/dt=&lt;ds&gt;/</code>.</li>
+</ul>
+<p><strong>Why Spark here?</strong> Joins across heterogeneous sources + columnar Parquet output + horizontal scalability when the transaction volume grows.</p>
+<h3 id="36-load_to_postgres-pythonoperator">3.6 <code>load_to_postgres</code> (PythonOperator)</h3>
+<p>Thin Python loader (<a href="../etl/loaders/postgres_loader.py">etl/loaders/postgres_loader.py</a>) using <code>psycopg2</code>:</p>
+<ol>
+<li><code>DELETE FROM reporting.ctr_reportable WHERE logical_date = %s</code> (idempotent re-runs).</li>
+<li><code>COPY</code>-style insert of the curated Parquet rows.</li>
+<li>Push <code>rows_loaded</code> to XCom for downstream reporting.</li>
+</ol>
+<h3 id="37-data_quality_checks-pythonoperator">3.7 <code>data_quality_checks</code> (PythonOperator)</h3>
+<p>Two hard gates in SQL:</p>
+<ul>
+<li><code>COUNT(*) WHERE amount_nad &lt; threshold</code> must be <strong>0</strong> (nothing sneaks below).</li>
+<li><code>COUNT(*) WHERE logical_date = %s</code> must be <strong>&gt; 0</strong> (we actually loaded something).</li>
+</ul>
+<p>Great Expectations suite lives in <a href="../great_expectations/">great_expectations/</a> for richer post-hoc analysis; this task is the blocker. Pushes <code>total_rows</code> to XCom.</p>
+<h3 id="38-pipeline_success_notify-pythonoperator">3.8 <code>pipeline_success_notify</code> (PythonOperator)</h3>
+<ul>
+<li>Writes audit JSON to <code>/opt/data/audit/&lt;dag_id&gt;_&lt;run_id&gt;.json</code>.</li>
+<li>Posts to Slack (if <code>SLACK_WEBHOOK_URL</code> set — optional).</li>
+<li>Sends the <strong>final email</strong>: subject <code>[SUCCESS] goaml_poc_etl_dag &lt;ds&gt; - N CTR transactions &gt;= 100000 NAD</code>, audit JSON attached.</li>
+</ul>
+<hr>
+<h2 id="4-how-airflow-and-spark-are-linked">4. How Airflow and Spark Are Linked</h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Airflow's job</th>
+<th>Spark's job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scheduling</td>
+<td>✅ cron <code>0 2 * * *</code></td>
+<td>❌</td>
+</tr>
+<tr>
+<td>Task ordering / retries</td>
+<td>✅ DAG edges, <code>retries=2</code></td>
+<td>❌</td>
+</tr>
+<tr>
+<td>Credentials / connections</td>
+<td>✅ <code>spark_default</code>, <code>mssql_src</code>, <code>postgres_dwh</code></td>
+<td>uses what Airflow passes</td>
+</tr>
+<tr>
+<td>Data movement</td>
+<td>❌ (just orchestrates)</td>
+<td>✅ reads/writes</td>
+</tr>
+<tr>
+<td>Transformation logic</td>
+<td>❌</td>
+<td>✅ joins, filters, FX math</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>✅ task logs, XCom, UI</td>
+<td>✅ stages, executors, Spark UI</td>
+</tr>
+</tbody>
+</table>
+<h3 id="41-the-four-integration-points">4.1 The four integration points</h3>
+<p>Airflow and Spark are two entirely separate processes that never share memory. They integrate at exactly four boundaries:</p>
+<ol>
+<li><strong>A registered Airflow Connection</strong> (<code>spark_default</code>) — tells Airflow <em>where</em> the Spark cluster lives.</li>
+<li><strong>The <code>SparkSubmitOperator</code></strong> — tells Airflow <em>what code</em> to run and <em>with which args</em>.</li>
+<li><strong>Shared filesystem volumes</strong> — the data channel (in) and (out).</li>
+<li><strong>Process exit code</strong> — the only thing Airflow looks at to decide success/failure.</li>
+</ol>
+<p>We'll walk through each with the actual code.</p>
+<h3 id="42-the-spark_default-connection--where-spark-lives">4.2 The <code>spark_default</code> connection — where Spark lives</h3>
+<p>Set once by the <code>airflow-init</code> container via <a href="../config/bootstrap_connections.py">config/bootstrap_connections.py</a>:</p>
+<pre class="hljs"><code><div>_upsert(
+    Connection(
+        conn_id=<span class="hljs-string">&quot;spark_default&quot;</span>,
+        conn_type=<span class="hljs-string">&quot;spark&quot;</span>,
+        host=<span class="hljs-string">&quot;spark://spark-master&quot;</span>,
+        port=<span class="hljs-number">7077</span>,
+        extra=<span class="hljs-string">&#x27;{&quot;deploy-mode&quot;: &quot;client&quot;}&#x27;</span>,
+    )
+)
+</div></code></pre>
+<p>Key points:</p>
+<ul>
+<li><code>host=&quot;spark://spark-master&quot;</code> — resolved by Docker's internal DNS to the <code>spark-master</code> container.</li>
+<li>Port <strong>7077</strong> is the Spark standalone-mode RPC port (not the UI, which is 8081).</li>
+<li><code>deploy-mode: client</code> means the Spark <strong>driver</strong> runs inside the Airflow container that issues <code>spark-submit</code>, not inside the cluster. The <strong>executors</strong> run on <code>spark-worker</code>.</li>
+</ul>
+<h3 id="43-the-sparksubmitoperator--what-gets-submitted">4.3 The <code>SparkSubmitOperator</code> — what gets submitted</h3>
+<p>From <a href="../dags/goaml_poc_etl_dag.py">dags/goaml_poc_etl_dag.py</a>:</p>
+<pre class="hljs"><code><div>extract = SparkSubmitOperator(
+    task_id=<span class="hljs-string">&quot;extract_to_staging&quot;</span>,
+    application=<span class="hljs-string">f&quot;<span class="hljs-subst">{SPARK_JOBS}</span>/extract_to_staging.py&quot;</span>,   <span class="hljs-comment"># path INSIDE the Airflow container</span>
+    conn_id=<span class="hljs-string">&quot;spark_default&quot;</span>,
+    name=<span class="hljs-string">&quot;goaml_extract_to_staging&quot;</span>,                     <span class="hljs-comment"># shows up in Spark Master UI</span>
+    packages=<span class="hljs-string">&quot;com.microsoft.sqlserver:mssql-jdbc:12.6.3.jre11,&quot;</span>
+             <span class="hljs-string">&quot;org.postgresql:postgresql:42.7.3&quot;</span>,
+    application_args=[
+        <span class="hljs-string">&quot;--logical-date&quot;</span>, <span class="hljs-string">&quot;{{ ds }}&quot;</span>,                    <span class="hljs-comment"># Jinja → templated at runtime</span>
+        <span class="hljs-string">&quot;--staging-root&quot;</span>, <span class="hljs-string">&quot;/opt/data/staging&quot;</span>,
+    ],
+    env_vars={
+        <span class="hljs-string">&quot;MSSQL_HOST&quot;</span>: os.environ.get(<span class="hljs-string">&quot;MSSQL_HOST&quot;</span>, <span class="hljs-string">&quot;mssql&quot;</span>),
+        <span class="hljs-string">&quot;MSSQL_PORT&quot;</span>: os.environ.get(<span class="hljs-string">&quot;MSSQL_PORT&quot;</span>, <span class="hljs-string">&quot;1433&quot;</span>),
+        <span class="hljs-string">&quot;MSSQL_USER&quot;</span>: os.environ.get(<span class="hljs-string">&quot;MSSQL_USER&quot;</span>, <span class="hljs-string">&quot;sa&quot;</span>),
+        <span class="hljs-string">&quot;MSSQL_PASSWORD&quot;</span>: os.environ.get(<span class="hljs-string">&quot;MSSQL_PASSWORD&quot;</span>, <span class="hljs-string">&quot;&quot;</span>),
+        <span class="hljs-string">&quot;MSSQL_DB&quot;</span>: os.environ.get(<span class="hljs-string">&quot;MSSQL_DB&quot;</span>, <span class="hljs-string">&quot;goaml_src&quot;</span>),
+    },
+    verbose=<span class="hljs-literal">False</span>,
+)
+</div></code></pre>
+<p>Under the hood, <code>SparkSubmitOperator</code> (from <code>apache-airflow-providers-apache-spark</code>) does this when the task runs:</p>
+<ol>
+<li><strong>Resolve the connection</strong>: looks up <code>spark_default</code> → builds <code>--master spark://spark-master:7077 --deploy-mode client</code>.</li>
+<li><strong>Build the CLI</strong>: assembles a <code>spark-submit</code> command roughly equivalent to:<pre class="hljs"><code><div>spark-submit \
+  --master spark://spark-master:7077 \
+  --deploy-mode client \
+  --name goaml_extract_to_staging \
+  --packages com.microsoft.sqlserver:mssql-jdbc:12.6.3.jre11,org.postgresql:postgresql:42.7.3 \
+  --conf spark.yarn.appMasterEnv.MSSQL_HOST=mssql \
+  /opt/airflow/spark_jobs/extract_to_staging.py \
+  --logical-date 2026-04-22 \
+  --staging-root /opt/data/staging
+</div></code></pre>
+</li>
+<li><strong>Launch as subprocess</strong>: <code>Popen(cmd, stdout=PIPE, stderr=PIPE)</code> from inside the <code>airflow-scheduler</code> container.</li>
+<li><strong>Stream logs</strong> line-by-line into the Airflow task log (what you see in the UI's Logs tab).</li>
+<li><strong>Wait</strong> for the subprocess to exit and check the return code.</li>
+</ol>
+<p>The <code>SparkSubmitHook</code> (wrapped by the operator) lives in the provider package; its source is at <code>airflow/providers/apache/spark/hooks/spark_submit.py</code> if you want to read it.</p>
+<h3 id="44-what-happens-inside-the-spark-job">4.4 What happens inside the Spark job</h3>
+<p>Once <code>spark-submit</code> starts, <a href="../spark_jobs/extract_to_staging.py">spark_jobs/extract_to_staging.py</a> runs this:</p>
+<pre class="hljs"><code><div><span class="hljs-keyword">from</span> spark_jobs.common.spark_session <span class="hljs-keyword">import</span> build_spark
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">main</span>(<span class="hljs-params">logical_date: <span class="hljs-built_in">str</span>, staging_root: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-literal">None</span>:
+    spark = build_spark(<span class="hljs-string">&quot;goaml_extract_to_staging&quot;</span>)     <span class="hljs-comment"># driver attaches to cluster here</span>
+    mssql_url = (
+        <span class="hljs-string">f&quot;jdbc:sqlserver://<span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;MSSQL_HOST&#x27;</span>]}</span>:<span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;MSSQL_PORT&#x27;</span>]}</span>;&quot;</span>
+        <span class="hljs-string">f&quot;databaseName=<span class="hljs-subst">{os.environ[<span class="hljs-string">&#x27;MSSQL_DB&#x27;</span>]}</span>;encrypt=false;trustServerCertificate=true&quot;</span>
+    )
+    transactions = read_mssql(spark, url=mssql_url, table=<span class="hljs-string">&quot;dbo.transactions&quot;</span>, ...)
+    transactions = transactions.where(<span class="hljs-string">f&quot;transaction_date = DATE(&#x27;<span class="hljs-subst">{logical_date}</span>&#x27;)&quot;</span>)
+    write_parquet(transactions, <span class="hljs-string">f&quot;<span class="hljs-subst">{staging_root}</span>/transactions/dt=<span class="hljs-subst">{logical_date}</span>&quot;</span>)
+</div></code></pre>
+<p>And <a href="../spark_jobs/common/spark_session.py">spark_jobs/common/spark_session.py</a>:</p>
+<pre class="hljs"><code><div><span class="hljs-keyword">def</span> <span class="hljs-title function_">build_spark</span>(<span class="hljs-params">app_name: <span class="hljs-built_in">str</span></span>) -&gt; SparkSession:
+    <span class="hljs-keyword">return</span> (
+        SparkSession.builder.appName(app_name)
+        .config(<span class="hljs-string">&quot;spark.sql.session.timeZone&quot;</span>, <span class="hljs-string">&quot;UTC&quot;</span>)
+        .config(<span class="hljs-string">&quot;spark.sql.sources.partitionOverwriteMode&quot;</span>, <span class="hljs-string">&quot;dynamic&quot;</span>)
+        .getOrCreate()
+    )
+</div></code></pre>
+<p>Note: <code>.master()</code> is <strong>not</strong> set in code. It's picked up from the <code>--master</code> flag that <code>SparkSubmitOperator</code> added. That's the integration seam — Airflow picks the master, the job honours it.</p>
+<p>When <code>getOrCreate()</code> runs:</p>
+<ul>
+<li>The driver (inside airflow-scheduler) opens a TCP connection to <code>spark-master:7077</code>.</li>
+<li>Master allocates executor slots on <code>spark-worker</code> (started from the same image).</li>
+<li>Workers pull the Python script bytes from the driver and start PySpark executors.</li>
+<li>JDBC jars are found on the classpath because they're baked into the Spark image at <code>/opt/bitnami/spark/jars/</code> — see <a href="../docker/spark/Dockerfile">docker/spark/Dockerfile</a>:<pre class="hljs"><code><div><span class="hljs-keyword">RUN</span><span class="language-bash"> python -c <span class="hljs-string">&quot;urllib.request.urlretrieve(&#x27;.../mssql-jdbc-12.6.3.jre11.jar&#x27;, &#x27;/opt/bitnami/spark/jars/mssql-jdbc.jar&#x27;)&quot;</span></span>
+</div></code></pre>
+</li>
+<li>The <code>packages=</code> arg on the operator is a belt-and-braces fallback so the driver's classpath also has the drivers; Ivy caches them once.</li>
+</ul>
+<h3 id="45-the-data-channel--shared-volumes">4.5 The data channel — shared volumes</h3>
+<p>Airflow and Spark never hand data to each other in-memory or over RPC. All data passes through a shared bind-mounted host directory. From <a href="../docker-compose.yml">docker-compose.yml</a>:</p>
+<pre class="hljs"><code><div><span class="hljs-attr">x-airflow-common:</span> <span class="hljs-string">&amp;airflow-common</span>
+  <span class="hljs-attr">volumes:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./dags:/opt/airflow/dags</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./spark_jobs:/opt/airflow/spark_jobs</span>      <span class="hljs-comment"># Airflow needs to SEE the .py to submit it</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./data:/opt/airflow/data</span>                  <span class="hljs-comment"># for PythonOperator tasks</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./data:/opt/data</span>                          <span class="hljs-comment"># SAME path Spark uses</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./plugins:/opt/airflow/plugins</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./etl:/opt/airflow/etl</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./config:/opt/airflow/config</span>
+
+<span class="hljs-attr">spark-master:</span>
+  <span class="hljs-attr">build:</span> { <span class="hljs-attr">context:</span> <span class="hljs-string">.</span>, <span class="hljs-attr">dockerfile:</span> <span class="hljs-string">docker/spark/Dockerfile</span> }
+  <span class="hljs-attr">volumes:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./spark_jobs:/opt/spark_jobs</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./data:/opt/data</span>                          <span class="hljs-comment"># same host ./data → same files</span>
+
+<span class="hljs-attr">spark-worker:</span>
+  <span class="hljs-attr">volumes:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./spark_jobs:/opt/spark_jobs</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-string">./data:/opt/data</span>
+</div></code></pre>
+<p>The crucial trick: <strong>both sides see the host's <code>./data</code> directory</strong>, but mounted at <code>/opt/data</code> (Spark) and also at <code>/opt/data</code> inside Airflow. That's why the Spark task uses <code>--staging-root /opt/data/staging</code> and the downstream Python load task reads the same parquet from a path that resolves to the identical bytes on disk.</p>
+<h3 id="46-the-return-channel--exit-code--xcom">4.6 The return channel — exit code + XCom</h3>
+<p>Spark tasks communicate status to Airflow in two ways:</p>
+<ol>
+<li><strong>Process exit code</strong> — <code>sys.exit(0)</code> on success, non-zero on exception. <code>SparkSubmitOperator</code> reads this and sets the task state. No return value makes it back into Airflow (Spark tasks can't push XCom — they're a separate process).</li>
+<li><strong>Files on disk</strong> — Spark writes Parquet; the next Python task reads it.</li>
+</ol>
+<p>By contrast, PythonOperator tasks like <code>load_to_postgres</code> push values directly:</p>
+<pre class="hljs"><code><div>context[<span class="hljs-string">&quot;ti&quot;</span>].xcom_push(key=<span class="hljs-string">&quot;rows_loaded&quot;</span>, value=result.inserted)
+</div></code></pre>
+<p>And the notifier reads them back:</p>
+<pre class="hljs"><code><div>rows_loaded = ti.xcom_pull(task_ids=<span class="hljs-string">&quot;load_to_postgres&quot;</span>, key=<span class="hljs-string">&quot;rows_loaded&quot;</span>) <span class="hljs-keyword">or</span> <span class="hljs-number">0</span>
+</div></code></pre>
+<h3 id="47-end-to-end-sequence-diagram">4.7 End-to-end sequence diagram</h3>
+<pre class="hljs"><code><div>  ┌────────────┐                      ┌──────────────┐   ┌──────────────┐
+  │ scheduler  │                      │ spark-master │   │ spark-worker │
+  └─────┬──────┘                      └──────┬───────┘   └──────┬───────┘
+        │                                     │                  │
+        │ 1. task starts (SparkSubmitOperator)│                  │
+        │                                     │                  │
+        │ 2. spark-submit ─────────────────▶ subprocess in scheduler container
+        │                                     │                  │
+        │ 3. driver TCP connect :7077  ──────▶│                  │
+        │                                     │ 4. allocate      │
+        │                                     │    executor  ───▶│ start JVM
+        │                                     │                  │
+        │◀── 5. driver stdout/stderr streamed back via Popen.stdout
+        │                                     │                  │
+        │    (driver reads MSSQL via JDBC, splits partitions,                │
+        │     sends serialized tasks to executor, collects results)          │
+        │                                     │                  │
+        │                                     │                  │ writes
+        │                                     │                  │ /opt/data/staging/...
+        │                                     │                  │
+        │ 6. driver exits ◀───────────────────┤◀─────────────────┤
+        │ 7. subprocess returncode = 0        │                  │
+        │ 8. Airflow marks task success       │                  │
+        │                                     │                  │
+        │ 9. next Python task reads the parquet files from shared volume     │
+</div></code></pre>
+<h3 id="48-how-to-trace-a-real-run">4.8 How to trace a real run</h3>
+<p>When the Spark task runs, you can follow the call chain live:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Where to look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Airflow task state</td>
+<td>UI → Grid → click cell</td>
+</tr>
+<tr>
+<td><code>spark-submit</code> CLI that was built</td>
+<td>Task log, very first lines</td>
+</tr>
+<tr>
+<td>Driver stdout (your <code>print(...)</code> from the job)</td>
+<td>Task log, middle section</td>
+</tr>
+<tr>
+<td>Application registered on the cluster</td>
+<td>http://localhost:8081 → Running Applications</td>
+</tr>
+<tr>
+<td>Per-stage task metrics</td>
+<td>Click app name → &quot;Application Detail UI&quot; → http://localhost:4040 while running</td>
+</tr>
+<tr>
+<td>Executor logs</td>
+<td>http://localhost:8081 → worker → stdout/stderr</td>
+</tr>
+<tr>
+<td>Output files</td>
+<td><code>ls data/staging/transactions/dt=&lt;ds&gt;/</code> on the host</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="5-using-the-airflow-ui--httplocalhost8080">5. Using the Airflow UI — http://localhost:8080</h2>
+<p>Login: <strong>admin / admin</strong></p>
+<h3 id="51-dags-page-home">5.1 DAGs page (home)</h3>
+<ul>
+<li>Toggle the DAG on (leftmost switch). Off means the scheduler ignores it.</li>
+<li>▶️ button triggers an ad-hoc run (top-right of each DAG).</li>
+<li>Green/red dots = historical run states.</li>
+</ul>
+<h3 id="52-grid-view-click-the-dag-name">5.2 Grid view (click the DAG name)</h3>
+<ul>
+<li>Columns = runs; rows = tasks. Cells coloured by state (green=success, red=failed, yellow=up_for_retry).</li>
+<li>Click a cell → task instance panel with <strong>Logs</strong>, <strong>XCom</strong>, <strong>Details</strong>, <strong>Rendered Template</strong> tabs.</li>
+<li><strong>Logs tab</strong>: full stdout of the task, including <code>spark-submit</code> output for the Spark tasks.</li>
+<li><strong>XCom tab</strong>: see <code>rows_loaded</code>, <code>total_rows</code>, return values.</li>
+</ul>
+<h3 id="53-graph-view">5.3 Graph view</h3>
+<p>Visualises dependencies. Useful to confirm the linear chain is intact.</p>
+<h3 id="54-admin--connections">5.4 Admin → Connections</h3>
+<p>Verify these exist (created by <code>airflow-init</code>):</p>
+<ul>
+<li><code>spark_default</code> → <code>spark://spark-master:7077</code></li>
+<li><code>mssql_src</code> → mssql:1433 / goaml_src</li>
+<li><code>postgres_dwh</code> → postgres-dwh:5432 / goaml_dwh</li>
+</ul>
+<h3 id="55-clearing--re-running">5.5 Clearing / re-running</h3>
+<ul>
+<li>Select tasks in Grid view → <strong>Clear</strong> button = re-run just those tasks.</li>
+<li><strong>Mark Success</strong> = pretend it succeeded (use sparingly for stuck runs).</li>
+</ul>
+<h3 id="56-useful-cli-equivalents">5.6 Useful CLI equivalents</h3>
+<pre class="hljs"><code><div><span class="hljs-comment"># List DAGs</span>
+docker compose <span class="hljs-built_in">exec</span> airflow-scheduler airflow dags list
+
+<span class="hljs-comment"># Trigger a run</span>
+docker compose <span class="hljs-built_in">exec</span> airflow-scheduler airflow dags trigger goaml_poc_etl_dag
+
+<span class="hljs-comment"># See task states of the latest run</span>
+docker compose <span class="hljs-built_in">exec</span> airflow-scheduler airflow dags list-runs -d goaml_poc_etl_dag
+
+<span class="hljs-comment"># Tail a task log</span>
+docker compose <span class="hljs-built_in">exec</span> airflow-scheduler bash -c \
+  <span class="hljs-string">&quot;tail -f /opt/airflow/logs/dag_id=goaml_poc_etl_dag/run_id=&lt;run_id&gt;/task_id=extract_to_staging/attempt=1.log&quot;</span>
+
+<span class="hljs-comment"># Reparse after code change (usually automatic every 30s)</span>
+docker compose <span class="hljs-built_in">exec</span> airflow-scheduler airflow dags reserialize
+</div></code></pre>
+<hr>
+<h2 id="6-using-the-spark-ui--httplocalhost8081">6. Using the Spark UI — http://localhost:8081</h2>
+<p>Two UIs to know:</p>
+<h3 id="61-master-ui-httplocalhost8081">6.1 Master UI (http://localhost:8081)</h3>
+<p>Always available. Shows:</p>
+<ul>
+<li><strong>Workers</strong> panel: how many workers are alive, cores available, memory.</li>
+<li><strong>Running Applications</strong>: live list of Spark jobs (one per Airflow Spark task while it runs).</li>
+<li><strong>Completed Applications</strong>: click an app → executor list, driver stdout/stderr, environment.</li>
+</ul>
+<h3 id="62-driver--application-ui-httplocalhost4040--only-while-a-job-runs">6.2 Driver / Application UI (http://localhost:4040 — ONLY while a job runs)</h3>
+<p>When a Spark job is in flight, its driver exposes a rich UI on 4040. Key tabs:</p>
+<ul>
+<li><strong>Jobs</strong>: each <code>action</code> (e.g. write, count) → timeline of stages.</li>
+<li><strong>Stages</strong>: task-level metrics (shuffle read/write, duration, GC).</li>
+<li><strong>SQL / DataFrame</strong>: query plans, physical plan with pushdown info (see which filters pushed to JDBC).</li>
+<li><strong>Executors</strong>: memory, task counts, log links per executor.</li>
+<li><strong>Environment</strong>: all conf values — great for verifying <code>spark.jars.packages</code> picked up your JDBC driver.</li>
+</ul>
+<p>Because the jobs are short, the UI disappears quickly. To keep the master's <strong>Completed Applications</strong> link working, ensure <code>spark.eventLog.enabled=true</code> (already set on the image).</p>
+<h3 id="63-reading-the-logs">6.3 Reading the logs</h3>
+<p>From the host:</p>
+<pre class="hljs"><code><div><span class="hljs-comment"># Driver stdout (from the Airflow scheduler container — that&#x27;s where client-mode driver runs)</span>
+docker compose logs airflow-scheduler | grep -A2 <span class="hljs-string">&quot;goaml_extract&quot;</span>
+
+<span class="hljs-comment"># Worker / executor logs</span>
+docker compose logs spark-worker | <span class="hljs-built_in">tail</span> -50
+</div></code></pre>
+<hr>
+<h2 id="7-configuration-youll-actually-touch">7. Configuration You'll Actually Touch</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../.env">.env</a></td>
+<td>Secrets — DB passwords, SMTP credentials</td>
+</tr>
+<tr>
+<td><a href="../config/thresholds.yml">config/thresholds.yml</a></td>
+<td>CTR threshold (100,000 NAD)</td>
+</tr>
+<tr>
+<td><a href="../config/schemas.yml">config/schemas.yml</a></td>
+<td>Expected source table/CSV columns</td>
+</tr>
+<tr>
+<td><a href="../docker-compose.yml">docker-compose.yml</a></td>
+<td>Services, ports, volumes, env passthrough</td>
+</tr>
+<tr>
+<td><a href="../requirements/airflow.txt">requirements/airflow.txt</a></td>
+<td>Python deps baked into the Airflow image</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="8-common-workflows">8. Common Workflows</h2>
+<h3 id="bring-the-stack-up--down">Bring the stack up / down</h3>
+<pre class="hljs"><code><div>make up      <span class="hljs-comment"># start everything; one-shot seeder loads 1000 rows into MSSQL</span>
+make down    <span class="hljs-comment"># stop containers</span>
+make <span class="hljs-built_in">test</span>    <span class="hljs-comment"># run pytest (21 tests)</span>
+</div></code></pre>
+<h3 id="run-the-pipeline-on-demand">Run the pipeline on demand</h3>
+<ol>
+<li>Open http://localhost:8080</li>
+<li>Find <code>goaml_poc_etl_dag</code> → click ▶️.</li>
+<li>Watch Grid view turn green left-to-right.</li>
+<li>When <code>extract_to_staging</code> or <code>transform_business_rules</code> is running, open http://localhost:8081 to watch the Spark app.</li>
+<li>Check inbox for two emails (start + success).</li>
+<li>Inspect the DWH:</li>
+</ol>
+<pre class="hljs"><code><div>docker compose <span class="hljs-built_in">exec</span> postgres-dwh psql -U dwh -d goaml_dwh \
+  -c <span class="hljs-string">&quot;SELECT logical_date, COUNT(*) FROM reporting.ctr_reportable GROUP BY 1 ORDER BY 1 DESC;&quot;</span>
+</div></code></pre>
+<h3 id="iterate-on-a-spark-job">Iterate on a Spark job</h3>
+<ol>
+<li>Edit <a href="../spark_jobs/transform_ctr.py">spark_jobs/transform_ctr.py</a>.</li>
+<li>No rebuild needed — the <code>spark_jobs/</code> folder is bind-mounted into the Spark containers.</li>
+<li>In Airflow UI → Grid → click the <code>transform_business_rules</code> cell of the latest run → <strong>Clear</strong> → it re-runs with the new code.</li>
+</ol>
+<h3 id="iterate-on-dag-python-code">Iterate on DAG Python code</h3>
+<ol>
+<li>Edit <a href="../dags/goaml_poc_etl_dag.py">dags/goaml_poc_etl_dag.py</a>.</li>
+<li>Scheduler picks up changes within ~30s; refresh the UI.</li>
+<li>If you changed imports, <code>docker compose restart airflow-scheduler airflow-webserver</code>.</li>
+</ol>
+<hr>
+<h2 id="9-troubleshooting-quick-reference">9. Troubleshooting Quick Reference</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source_ready_sensor</code> times out</td>
+<td>Mock API or MSSQL down</td>
+<td><code>docker compose ps</code> → restart unhealthy service</td>
+</tr>
+<tr>
+<td>Spark task fails with <code>No suitable driver</code></td>
+<td>JDBC jar not picked up</td>
+<td>Check <code>packages=</code> in SparkSubmitOperator matches</td>
+</tr>
+<tr>
+<td><code>load_to_postgres</code> inserts 0 rows</td>
+<td>Transform filter too strict / wrong date</td>
+<td>Check <code>/opt/data/curated/ctr_reportable/dt=&lt;ds&gt;/</code> has parquet files</td>
+</tr>
+<tr>
+<td>DQ task fails with <code>below &gt; 0</code></td>
+<td>Threshold mismatch between Spark and config</td>
+<td>Align <code>CTR_THRESHOLD</code> env with <code>config/thresholds.yml</code></td>
+</tr>
+<tr>
+<td>No emails received</td>
+<td>SMTP vars not set</td>
+<td>Check <code>.env</code> has <code>SMTP_*</code> and <code>docker compose up -d airflow-scheduler</code> was run after</td>
+</tr>
+<tr>
+<td>DAG not visible in UI</td>
+<td>Parse error</td>
+<td>`docker compose logs airflow-scheduler</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="10-where-to-read-the-code">10. Where to Read the Code</h2>
+<ul>
+<li>DAG: <a href="../dags/goaml_poc_etl_dag.py">dags/goaml_poc_etl_dag.py</a></li>
+<li>Custom sensor: <a href="../plugins/sensors/data_source_sensor.py">plugins/sensors/data_source_sensor.py</a></li>
+<li>Spark extract: <a href="../spark_jobs/extract_to_staging.py">spark_jobs/extract_to_staging.py</a></li>
+<li>Spark transform: <a href="../spark_jobs/transform_ctr.py">spark_jobs/transform_ctr.py</a></li>
+<li>Postgres loader: <a href="../etl/loaders/postgres_loader.py">etl/loaders/postgres_loader.py</a></li>
+<li>Schema validator: <a href="../etl/validators/schema_validator.py">etl/validators/schema_validator.py</a></li>
+<li>Notifiers (Slack + Email): <a href="../etl/notifiers/slack.py">etl/notifiers/slack.py</a></li>
+<li>Config loader: <a href="../etl/config.py">etl/config.py</a></li>
+<li>Tests: <a href="../tests/">tests/</a></li>
+</ul>
+
+</body>
+</html>

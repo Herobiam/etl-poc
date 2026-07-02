@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-dwh
+spec:
+  serviceName: postgres-dwh
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-dwh
+  template:
+    metadata:
+      labels:
+        app: postgres-dwh
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+              name: pg
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                { configMapKeyRef: { name: goaml-config, key: DWH_DB_USER } }
+            - name: POSTGRES_DB
+              valueFrom:
+                { configMapKeyRef: { name: goaml-config, key: DWH_DB_NAME } }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                { secretKeyRef: { name: goaml-secrets, key: DWH_DB_PASSWORD } }
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "dwh", "-d", "goaml"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "dwh", "-d", "goaml"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: postgres-dwh-pvc
+        - name: init
+          configMap:
+            name: postgres-dwh-init

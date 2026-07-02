@@ -1,6 +1,10 @@
-.PHONY: help up down logs ps seed trigger-dag test test-unit test-dag test-integration lint fmt precommit clean
+.PHONY: help up down logs ps seed trigger-dag test test-unit test-dag test-integration lint fmt precommit clean \
+	openshift-up openshift-down openshift-status openshift-images openshift-trigger-dag
 
 COMPOSE ?= docker compose
+OC      ?= oc
+OC_NS   ?= goaml-etl
+OC_TAG  ?= v1
 
 help:
 	@echo "Targets:"
@@ -17,6 +21,13 @@ help:
 	@echo "  fmt                Auto-format with black + ruff --fix"
 	@echo "  precommit          Run all pre-commit hooks"
 	@echo "  clean              Remove docker volumes (destructive)"
+	@echo ""
+	@echo "OpenShift (CRC) targets:"
+	@echo "  openshift-images       Build + push airflow/spark/mock-api to CRC's internal registry"
+	@echo "  openshift-up           Apply the Kustomize base to the current oc context"
+	@echo "  openshift-status       Show pods, jobs, and routes in the goaml-etl namespace"
+	@echo "  openshift-trigger-dag  Trigger goaml_poc_etl_dag inside the airflow-scheduler pod"
+	@echo "  openshift-down         Delete everything applied by openshift-up (destructive)"
 
 up:
 	$(COMPOSE) --env-file .env up -d --build
@@ -64,3 +75,26 @@ precommit:
 
 clean:
 	$(COMPOSE) --env-file .env down -v
+
+openshift-images:
+	@REG=$$($(OC) registry info) ; \
+	echo "Pushing to $$REG/$(OC_NS)/*:$(OC_TAG)" ; \
+	docker build -t $$REG/$(OC_NS)/airflow:$(OC_TAG)  -f docker/airflow/Dockerfile  . && \
+	docker build -t $$REG/$(OC_NS)/spark:$(OC_TAG)    -f docker/spark/Dockerfile    . && \
+	docker build -t $$REG/$(OC_NS)/mock-api:$(OC_TAG) -f docker/mock-api/Dockerfile . && \
+	docker push $$REG/$(OC_NS)/airflow:$(OC_TAG) && \
+	docker push $$REG/$(OC_NS)/spark:$(OC_TAG) && \
+	docker push $$REG/$(OC_NS)/mock-api:$(OC_TAG)
+
+openshift-up:
+	$(OC) apply -k deploy/openshift/
+
+openshift-status:
+	$(OC) get pods,jobs,routes -n $(OC_NS)
+
+openshift-trigger-dag:
+	$(OC) -n $(OC_NS) exec deploy/airflow-scheduler -- \
+		airflow dags trigger goaml_poc_etl_dag
+
+openshift-down:
+	$(OC) delete -k deploy/openshift/

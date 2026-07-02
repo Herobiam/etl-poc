@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-airflow
+spec:
+  serviceName: postgres-airflow
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-airflow
+  template:
+    metadata:
+      labels:
+        app: postgres-airflow
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+              name: pg
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                {
+                  configMapKeyRef: { name: goaml-config, key: AIRFLOW_DB_USER },
+                }
+            - name: POSTGRES_DB
+              valueFrom:
+                {
+                  configMapKeyRef: { name: goaml-config, key: AIRFLOW_DB_NAME },
+                }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                {
+                  secretKeyRef:
+                    { name: goaml-secrets, key: AIRFLOW_DB_PASSWORD },
+                }
+            # Postgres image defaults to writing PGDATA at /var/lib/postgresql/data,
+            # but on OpenShift restricted-v2 SCC the mounted volume root is owned
+            # by the pod's random UID with GID 0. Point PGDATA at a subdirectory
+            # so initdb can chmod without touching the volume root.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "airflow"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "airflow"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 300m, memory: 256Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: postgres-airflow-pvc

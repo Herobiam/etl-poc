@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: airflow-webserver
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: airflow-webserver
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: airflow-webserver
+    spec:
+      initContainers:
+        - name: fix-perms
+          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          command:
+            [
+              "sh",
+              "-c",
+              "chown -R 50000:0 /opt/airflow/data /opt/airflow/logs && chmod -R g+rwX /opt/airflow/data /opt/airflow/logs",
+            ]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data
+              mountPath: /opt/airflow/data
+            - name: logs
+              mountPath: /opt/airflow/logs
+      containers:
+        - name: webserver
+          image: image-registry.openshift-image-registry.svc:5000/goaml-etl/airflow:v1
+          imagePullPolicy: IfNotPresent
+          command: ["airflow", "webserver"]
+          ports:
+            - containerPort: 8080
+              name: http
+          envFrom:
+            - configMapRef: { name: goaml-config }
+            - secretRef: { name: goaml-secrets }
+          env:
+            - name: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN
+              value: postgresql+psycopg2://$(AIRFLOW_DB_USER):$(AIRFLOW_DB_PASSWORD)@$(AIRFLOW_DB_HOST):$(AIRFLOW_DB_PORT)/$(AIRFLOW_DB_NAME)
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 90
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 200m, memory: 384Mi }
+            limits: { cpu: 1, memory: 768Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /opt/airflow/data
+            - name: logs
+              mountPath: /opt/airflow/logs
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: airflow-data-pvc
+        - name: logs
+          persistentVolumeClaim:
+            claimName: airflow-logs-pvc
